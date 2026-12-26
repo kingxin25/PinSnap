@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
@@ -19,6 +20,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.pinsnap.app.PinSnapApp
+import com.pinsnap.app.R
 import com.pinsnap.app.databinding.ActivityImageEditorBinding
 import com.pinsnap.app.ocr.OcrResultActivity
 
@@ -29,33 +31,45 @@ class ImageEditorActivity : AppCompatActivity() {
     private var pinId: String? = null
 
     private val palette = listOf(
-        Color.parseColor("#EF4444"), // Red
-        Color.parseColor("#F59E0B"), // Amber/Yellow
-        Color.parseColor("#22C55E"), // Green
-        Color.parseColor("#3B82F6"), // Blue
-        Color.parseColor("#A855F7"), // Purple
+        Color.parseColor("#F43F5E"), // Coral Red
+        Color.parseColor("#F59E0B"), // Amber
+        Color.parseColor("#10B981"), // Emerald
+        Color.parseColor("#3B82F6"), // Cobalt
+        Color.parseColor("#A855F7"), // Violet
         Color.parseColor("#FFFFFF"), // White
         Color.parseColor("#111827")  // Black
     )
 
-    private val toolItems = listOf(
-        AnnotationCanvasView.Tool.PEN to "画笔",
-        AnnotationCanvasView.Tool.ARROW to "箭头",
-        AnnotationCanvasView.Tool.RECT to "方框",
-        AnnotationCanvasView.Tool.OVAL to "圆圈",
-        AnnotationCanvasView.Tool.HIGHLIGHTER to "荧光笔",
-        AnnotationCanvasView.Tool.MOSAIC to "马赛克",
-        AnnotationCanvasView.Tool.BLUR to "模糊",
-        AnnotationCanvasView.Tool.TEXT to "文字"
+    private data class ToolSpec(val tool: AnnotationCanvasView.Tool, val iconRes: Int, val label: String)
+
+    private val toolSpecs = listOf(
+        ToolSpec(AnnotationCanvasView.Tool.PEN, R.drawable.ic_tool_pen, "画笔"),
+        ToolSpec(AnnotationCanvasView.Tool.ARROW, R.drawable.ic_tool_arrow, "箭头"),
+        ToolSpec(AnnotationCanvasView.Tool.RECT, R.drawable.ic_tool_rect, "方框"),
+        ToolSpec(AnnotationCanvasView.Tool.OVAL, R.drawable.ic_tool_oval, "圆圈"),
+        ToolSpec(AnnotationCanvasView.Tool.HIGHLIGHTER, R.drawable.ic_tool_highlighter, "荧光笔"),
+        ToolSpec(AnnotationCanvasView.Tool.MOSAIC, R.drawable.ic_tool_mosaic, "马赛克"),
+        ToolSpec(AnnotationCanvasView.Tool.BLUR, R.drawable.ic_tool_blur, "模糊"),
+        ToolSpec(AnnotationCanvasView.Tool.TEXT, R.drawable.ic_tool_text, "文字")
     )
 
     private val colorViews = mutableListOf<View>()
-    private val toolViews = mutableMapOf<AnnotationCanvasView.Tool, TextView>()
+    private val toolTiles = mutableMapOf<AnnotationCanvasView.Tool, Triple<LinearLayout, ImageView, TextView>>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityImageEditorBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        // Lock 120Hz LTPO smoothness on Samsung S26+ for ultra-responsive brush & mosaic drawing
+        try {
+            display?.supportedModes?.maxByOrNull { it.refreshRate }?.let { best ->
+                val attrs = window.attributes
+                attrs.preferredDisplayModeId = best.modeId
+                window.attributes = attrs
+            }
+        } catch (_: Exception) {
+        }
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.editorRoot) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
@@ -78,6 +92,7 @@ class ImageEditorActivity : AppCompatActivity() {
         }
 
         binding.canvasView.setBitmap(bitmap)
+        binding.canvasView.currentColor = palette[0]
         binding.canvasView.onHistoryChanged = { updateUndoRedoButtons() }
         binding.canvasView.onRequestTextInput = { bmpPoint -> showTextInputDialog(bmpPoint) }
 
@@ -134,8 +149,8 @@ class ImageEditorActivity : AppCompatActivity() {
 
     private fun setupColors() {
         val density = resources.displayMetrics.density
-        val size = (26 * density).toInt()
-        val margin = (6 * density).toInt()
+        val size = (25 * density).toInt()
+        val margin = (7 * density).toInt()
 
         palette.forEachIndexed { index, colorInt ->
             val v = View(this).apply {
@@ -161,52 +176,74 @@ class ImageEditorActivity : AppCompatActivity() {
                 shape = GradientDrawable.OVAL
                 setColor(palette[i])
                 setStroke(
-                    ((if (selected) 3f else 1.5f) * density).toInt(),
-                    if (selected) Color.parseColor("#60A5FA") else Color.parseColor("#475569")
+                    ((if (selected) 2.8f else 1.2f) * density).toInt(),
+                    if (selected) Color.parseColor("#38BDF8") else Color.parseColor("#475569")
                 )
             }
-            view.scaleX = if (selected) 1.15f else 1.0f
-            view.scaleY = if (selected) 1.15f else 1.0f
+            view.scaleX = if (selected) 1.18f else 1.0f
+            view.scaleY = if (selected) 1.18f else 1.0f
         }
     }
 
     private fun setupTools() {
         val density = resources.displayMetrics.density
-        toolItems.forEach { (tool, label) ->
+        toolSpecs.forEach { spec ->
+            val iv = ImageView(this).apply {
+                setImageResource(spec.iconRes)
+            }
             val tv = TextView(this).apply {
-                text = label
-                textSize = 13.5f
+                text = spec.label
+                textSize = 11f
                 gravity = Gravity.CENTER
-                val pH = (14 * density).toInt()
-                val pV = (8 * density).toInt()
-                setPadding(pH, pV, pH, pV)
+            }
+            val tile = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                minimumWidth = (56 * density).toInt()
+                setPadding((10 * density).toInt(), (8 * density).toInt(), (10 * density).toInt(), (8 * density).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply {
                     marginEnd = (6 * density).toInt()
                 }
+                addView(iv, LinearLayout.LayoutParams((19 * density).toInt(), (19 * density).toInt()))
+                addView(
+                    tv,
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        topMargin = (4 * density).toInt()
+                    }
+                )
                 setOnClickListener {
-                    binding.canvasView.currentTool = tool
-                    refreshToolSelection(tool)
+                    binding.canvasView.currentTool = spec.tool
+                    refreshToolSelection(spec.tool)
                 }
             }
-            toolViews[tool] = tv
-            binding.toolContainer.addView(tv)
+            toolTiles[spec.tool] = Triple(tile, iv, tv)
+            binding.toolContainer.addView(tile)
         }
         refreshToolSelection(AnnotationCanvasView.Tool.PEN)
     }
 
     private fun refreshToolSelection(selected: AnnotationCanvasView.Tool) {
         val density = resources.displayMetrics.density
-        toolViews.forEach { (tool, tv) ->
+        toolTiles.forEach { (tool, triple) ->
+            val (tile, iv, tv) = triple
             val active = tool == selected
-            tv.setTextColor(if (active) Color.WHITE else Color.parseColor("#94A3B8"))
+            val fg = if (active) Color.WHITE else Color.parseColor("#94A3B8")
+            iv.setColorFilter(fg)
+            tv.setTextColor(fg)
             tv.setTypeface(null, if (active) Typeface.BOLD else Typeface.NORMAL)
-            tv.background = GradientDrawable().apply {
+            tile.background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
-                cornerRadius = 18f * density
-                setColor(if (active) Color.parseColor("#2563EB") else Color.parseColor("#334155"))
+                cornerRadius = 14f * density
+                setColor(if (active) Color.parseColor("#2563EB") else Color.parseColor("#1E293B"))
+                if (active) {
+                    setStroke((1f * density).toInt().coerceAtLeast(1), Color.parseColor("#60A5FA"))
+                }
             }
         }
     }
@@ -214,7 +251,6 @@ class ImageEditorActivity : AppCompatActivity() {
     private fun setupStrokeSeek() {
         binding.seekStroke.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
-                // 0.5x .. 2.5x
                 binding.canvasView.strokeScale = 0.5f + (progress / 10f)
             }
             override fun onStartTrackingTouch(sb: SeekBar?) {}
@@ -223,8 +259,8 @@ class ImageEditorActivity : AppCompatActivity() {
     }
 
     private fun updateUndoRedoButtons() {
-        binding.btnUndo.alpha = if (binding.canvasView.canUndo()) 1f else 0.35f
-        binding.btnRedo.alpha = if (binding.canvasView.canRedo()) 1f else 0.35f
+        binding.btnUndo.alpha = if (binding.canvasView.canUndo()) 1f else 0.30f
+        binding.btnRedo.alpha = if (binding.canvasView.canRedo()) 1f else 0.30f
     }
 
     private fun showTextInputDialog(bmpPoint: PointF) {

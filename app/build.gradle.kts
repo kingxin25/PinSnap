@@ -11,8 +11,8 @@ android {
         applicationId = "com.pinsnap.app"
         minSdk = 30
         targetSdk = 35
-        versionCode = 11
-        versionName = "1.6.0"
+        versionCode = 14
+        versionName = "2.2.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")

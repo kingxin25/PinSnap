@@ -10,6 +10,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.GestureDetector
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
@@ -53,7 +54,7 @@ class PinnedWindowController(
     private lateinit var cornerOverlay: CornerBracketsOverlayView
     private lateinit var toolbarFlow: PinToolbarFlowLayout
     private lateinit var opacityRow: LinearLayout
-    private lateinit var dockedView: TextView
+    private lateinit var dockedView: LinearLayout
 
     private var imgWidthPx: Int = 0
     private var imgHeightPx: Int = 0
@@ -119,17 +120,35 @@ class PinnedWindowController(
             clipToPadding = false
         }
 
-        // Docked mini-tab (hidden unless docked)
-        dockedView = TextView(context).apply {
-            text = "贴图"
-            textSize = 12f
-            setTextColor(Color.WHITE)
-            setTypeface(null, Typeface.BOLD)
+        // Refined Obsidian Glass docked mini-tab (pin icon + label)
+        dockedView = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setBackgroundResource(R.drawable.bg_docked_tab)
-            setPadding((12 * density).toInt(), (10 * density).toInt(), (12 * density).toInt(), (10 * density).toInt())
+            setPadding((10 * density).toInt(), (9 * density).toInt(), (10 * density).toInt(), (9 * density).toInt())
             visibility = View.GONE
-            elevation = 8 * density
+            elevation = 10 * density
+            addView(
+                ImageView(context).apply {
+                    setImageResource(R.drawable.ic_action_pin)
+                    setColorFilter(Color.parseColor("#38BDF8"))
+                },
+                LinearLayout.LayoutParams((15 * density).toInt(), (15 * density).toInt())
+            )
+            addView(
+                TextView(context).apply {
+                    text = "贴图"
+                    textSize = 10.5f
+                    setTextColor(Color.WHITE)
+                    setTypeface(null, Typeface.BOLD)
+                },
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    topMargin = (2 * density).toInt()
+                }
+            )
         }
 
         // Image container tightly wraps ONLY the image (explicit WRAP_CONTENT fixes the white gap bug!)
@@ -158,68 +177,97 @@ class PinnedWindowController(
             FrameLayout.LayoutParams(imgWidthPx, imgHeightPx)
         )
 
-        // Responsive auto-wrapping toolbar (1 row on wide pins, automatically wraps to 2 balanced 5+5 rows on narrower pins)
+        // Obsidian Glass responsive multi-row icon + label menu (1 row wide, 5x2 symmetric grid on narrower pins)
         toolbarFlow = PinToolbarFlowLayout(context).apply {
             setBackgroundResource(R.drawable.bg_pin_toolbar)
-            setPadding((8 * density).toInt(), (5 * density).toInt(), (8 * density).toInt(), (5 * density).toInt())
+            setPadding((7 * density).toInt(), (6 * density).toInt(), (7 * density).toInt(), (6 * density).toInt())
             visibility = View.GONE
-            elevation = 10 * density
+            elevation = 12 * density
         }
 
         fun addToolBtn(
+            iconRes: Int,
             label: String,
-            colorHex: String = "#FFFFFF",
-            bold: Boolean = false,
+            tintHex: String = "#E2E8F0",
+            isDanger: Boolean = false,
             onClick: () -> Unit
         ) {
-            val tv = TextView(context).apply {
-                text = label
-                textSize = 12.5f
-                setTextColor(Color.parseColor(colorHex))
-                if (bold) setTypeface(null, Typeface.BOLD)
-                setPadding((9 * density).toInt(), (6 * density).toInt(), (9 * density).toInt(), (6 * density).toInt())
+            val tint = Color.parseColor(tintHex)
+            val tile = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                minimumWidth = (44 * density).toInt()
+                setPadding((7 * density).toInt(), (5 * density).toInt(), (7 * density).toInt(), (5 * density).toInt())
+                if (isDanger) {
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.RECTANGLE
+                        cornerRadius = 10f * density
+                        setColor(Color.parseColor("#2BFF4D4F"))
+                    }
+                }
+                addView(
+                    ImageView(context).apply {
+                        setImageResource(iconRes)
+                        setColorFilter(tint)
+                    },
+                    LinearLayout.LayoutParams((16 * density).toInt(), (16 * density).toInt())
+                )
+                addView(
+                    TextView(context).apply {
+                        text = label
+                        textSize = 10.5f
+                        setTextColor(tint)
+                        if (isDanger) setTypeface(null, Typeface.BOLD)
+                    },
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        topMargin = (3 * density).toInt()
+                    }
+                )
                 setOnClickListener { onClick() }
             }
-            toolbarFlow.addView(tv)
+            toolbarFlow.addView(tile)
         }
 
-        addToolBtn("编辑", "#60A5FA") {
+        addToolBtn(R.drawable.ic_action_edit, "编辑", "#60A5FA") {
             setControlsVisible(false)
             ImageEditorActivity.start(context, filePath, pinId = pinId)
         }
-        addToolBtn("提字", "#34D399") {
+        addToolBtn(R.drawable.ic_action_ocr, "提字", "#34D399") {
             setControlsVisible(false)
             OcrResultActivity.start(context, filePath)
         }
-        addToolBtn("历史", "#FBBF24") {
+        addToolBtn(R.drawable.ic_action_history, "历史", "#FBBF24") {
             setControlsVisible(false)
             HistoryPickerActivity.start(context, pinId = pinId)
         }
-        addToolBtn("分享", "#38BDF8") {
+        addToolBtn(R.drawable.ic_action_share, "分享", "#38BDF8") {
             setControlsVisible(false)
             PinSnapApp.from(context).historyRepo.shareBitmap(bitmap)
         }
-        addToolBtn("透明") {
+        addToolBtn(R.drawable.ic_action_opacity, "透明", "#E2E8F0") {
             opacityRow.visibility = if (opacityRow.visibility == View.VISIBLE) View.GONE else View.VISIBLE
             safeUpdateLayout()
         }
-        addToolBtn("贴边") {
+        addToolBtn(R.drawable.ic_action_dock, "贴边", "#E2E8F0") {
             dockToEdge()
         }
-        addToolBtn("锁定") {
+        addToolBtn(R.drawable.ic_action_lock, "锁定", "#E2E8F0") {
             setLocked(true)
         }
-        addToolBtn("复制") {
+        addToolBtn(R.drawable.ic_action_copy, "复制", "#E2E8F0") {
             val ok = PinSnapApp.from(context).historyRepo.copyBitmapToClipboard(bitmap)
             Toast.makeText(context, if (ok) "已复制到剪贴板，可直接粘贴" else "复制失败", Toast.LENGTH_SHORT).show()
             setControlsVisible(false)
         }
-        addToolBtn("保存") {
+        addToolBtn(R.drawable.ic_action_save, "保存", "#E2E8F0") {
             val ok = PinSnapApp.from(context).historyRepo.saveBitmapToGallery(bitmap)
             Toast.makeText(context, if (ok) "已保存到相册 Pictures/PinSnap" else "保存失败", Toast.LENGTH_SHORT).show()
             setControlsVisible(false)
         }
-        addToolBtn("关闭", "#FF4D4F", bold = true) {
+        addToolBtn(R.drawable.ic_action_close, "关闭", "#FF5A5F", isDanger = true) {
             dismiss(notifyCallback = true)
         }
 
@@ -317,8 +365,8 @@ class PinnedWindowController(
         val margin = (14 * density).roundToInt()
         val availableFromX = (sw - winX.coerceAtLeast(0) - margin).coerceAtLeast((156 * density).roundToInt())
         val screenCap = (sw - margin * 2).coerceAtLeast((180 * density).roundToInt())
-        // Follow the pinned image's width cleanly (wraps to 2 rows when image is narrow, 1 row when wide)
-        val desired = imgWidthPx.coerceIn((184 * density).roundToInt(), screenCap)
+        // Follow the pinned image's width cleanly (wraps to symmetric 5x2 icon rows on narrower pins)
+        val desired = imgWidthPx.coerceIn((244 * density).roundToInt(), screenCap)
         toolbarFlow.maxAllowedWidthPx = min(desired, availableFromX)
     }
 
@@ -328,6 +376,7 @@ class PinnedWindowController(
             context,
             object : GestureDetector.SimpleOnGestureListener() {
                 override fun onDoubleTap(e: MotionEvent): Boolean {
+                    imageView.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
                     setControlsVisible(!controlsVisible)
                     return true
                 }
@@ -355,6 +404,9 @@ class PinnedWindowController(
                     startH = imgHeightPx
                     activeCorner = hitTestCorner(event.x, event.y)
                     cornerOverlay.activeCorner = activeCorner
+                    if (activeCorner != CornerBracketsOverlayView.Corner.NONE) {
+                        imageView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    }
                     true
                 }
 

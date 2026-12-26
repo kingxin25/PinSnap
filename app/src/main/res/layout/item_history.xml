@@ -1,25 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/cardThumb"
     android:layout_width="match_parent"
-    android:layout_height="112dp"
-    android:layout_margin="4dp"
-    android:background="@color/surface_bg"
-    android:foreground="?attr/selectableItemBackground">
+    android:layout_height="118dp"
+    android:layout_margin="5dp"
+    app:cardBackgroundColor="@color/surface_subtle"
+    app:cardCornerRadius="14dp"
+    app:cardElevation="0dp"
+    app:strokeColor="@color/card_stroke"
+    app:strokeWidth="1dp">
 
-    <ImageView
-        android:id="@+id/ivThumb"
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:scaleType="centerCrop" />
+        android:layout_height="match_parent">
 
-    <TextView
-        android:id="@+id/tvTime"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        android:background="#88000000"
-        android:gravity="center"
-        android:paddingVertical="2dp"
-        android:textColor="#FFFFFF"
-        android:textSize="10.5sp" />
-</FrameLayout>
+        <ImageView
+            android:id="@+id/ivThumb"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerCrop" />
+
+        <!-- Subtle tint overlay when selected in multi-select mode -->
+        <View
+            android:id="@+id/vSelectedScrim"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#262563EB"
+            android:visibility="gone" />
+
+        <!-- Top-right selection checkbox badge -->
+        <TextView
+            android:id="@+id/tvSelectBadge"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_gravity="top|end"
+            android:layout_margin="7dp"
+            android:gravity="center"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tvTime"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_margin="6dp"
+            android:background="@drawable/bg_pin_toolbar"
+            android:paddingHorizontal="7dp"
+            android:paddingVertical="2dp"
+            android:textColor="#F8FAFC"
+            android:textSize="10sp" />
+    </FrameLayout>
+</com.google.android.material.card.MaterialCardView>

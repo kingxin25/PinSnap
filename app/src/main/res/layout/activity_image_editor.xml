@@ -1,133 +1,141 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/editorRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/editor_bg"
     android:orientation="vertical">
 
-    <!-- Top action bar -->
+    <!-- Studio Top Bar -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:background="@color/editor_panel"
+        android:layout_height="58dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="6dp">
+        android:paddingHorizontal="10dp">
 
-        <TextView
+        <ImageView
             android:id="@+id/btnCancel"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:gravity="center"
-            android:paddingHorizontal="8dp"
-            android:text="取消"
-            android:textColor="#CBD5E1"
-            android:textSize="13.5sp" />
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:foreground="?attr/selectableItemBackgroundBorderless"
+            android:padding="9dp"
+            android:src="@drawable/ic_action_close"
+            app:tint="#CBD5E1" />
 
-        <TextView
+        <ImageView
             android:id="@+id/btnUndo"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:gravity="center"
-            android:paddingHorizontal="7dp"
-            android:text="撤销"
-            android:textColor="#FFFFFF"
-            android:textSize="13sp" />
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_marginStart="2dp"
+            android:foreground="?attr/selectableItemBackgroundBorderless"
+            android:padding="9dp"
+            android:src="@drawable/ic_action_undo"
+            app:tint="#F8FAFC" />
 
-        <TextView
+        <ImageView
             android:id="@+id/btnRedo"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:gravity="center"
-            android:paddingHorizontal="7dp"
-            android:text="重做"
-            android:textColor="#FFFFFF"
-            android:textSize="13sp" />
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:foreground="?attr/selectableItemBackgroundBorderless"
+            android:padding="9dp"
+            android:src="@drawable/ic_action_redo"
+            app:tint="#F8FAFC" />
 
         <View
             android:layout_width="0dp"
             android:layout_height="1dp"
             android:layout_weight="1" />
 
-        <TextView
+        <ImageView
             android:id="@+id/btnOcr"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:gravity="center"
-            android:paddingHorizontal="7dp"
-            android:text="提字"
-            android:textColor="#34D399"
-            android:textSize="13sp" />
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:foreground="?attr/selectableItemBackgroundBorderless"
+            android:padding="9dp"
+            android:src="@drawable/ic_action_ocr"
+            app:tint="#34D399" />
 
-        <TextView
+        <ImageView
             android:id="@+id/btnShare"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:gravity="center"
-            android:paddingHorizontal="7dp"
-            android:text="分享"
-            android:textColor="#38BDF8"
-            android:textSize="13sp" />
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:foreground="?attr/selectableItemBackgroundBorderless"
+            android:padding="9dp"
+            android:src="@drawable/ic_action_share"
+            app:tint="#38BDF8" />
 
-        <TextView
+        <ImageView
             android:id="@+id/btnCopy"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:gravity="center"
-            android:paddingHorizontal="7dp"
-            android:text="复制"
-            android:textColor="#FFFFFF"
-            android:textSize="13sp" />
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:foreground="?attr/selectableItemBackgroundBorderless"
+            android:padding="9dp"
+            android:src="@drawable/ic_action_copy"
+            app:tint="#E2E8F0" />
 
-        <TextView
+        <ImageView
             android:id="@+id/btnSave"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:gravity="center"
-            android:paddingHorizontal="7dp"
-            android:text="保存"
-            android:textColor="#FFFFFF"
-            android:textSize="13sp" />
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:foreground="?attr/selectableItemBackgroundBorderless"
+            android:padding="9dp"
+            android:src="@drawable/ic_action_save"
+            app:tint="#E2E8F0" />
 
-        <TextView
+        <LinearLayout
             android:id="@+id/btnDonePin"
             android:layout_width="wrap_content"
-            android:layout_height="34dp"
-            android:layout_marginStart="4dp"
-            android:background="@drawable/bg_edge_handle"
+            android:layout_height="36dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/bg_primary_gradient_btn"
+            android:foreground="?attr/selectableItemBackground"
             android:gravity="center"
-            android:paddingHorizontal="10dp"
-            android:text="贴图"
-            android:textColor="#FFFFFF"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            android:orientation="horizontal"
+            android:paddingHorizontal="13dp">
+
+            <ImageView
+                android:layout_width="15dp"
+                android:layout_height="15dp"
+                android:src="@drawable/ic_action_pin"
+                app:tint="#FFFFFF" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="5dp"
+                android:text="贴图"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
     </LinearLayout>
 
-    <!-- Main canvas -->
+    <!-- Main Studio Canvas -->
     <com.pinsnap.app.editor.AnnotationCanvasView
         android:id="@+id/canvasView"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1" />
 
-    <!-- Bottom control panel -->
+    <!-- Bottom Studio Dock -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/editor_panel"
+        android:background="@drawable/bg_editor_dock"
         android:orientation="vertical"
-        android:paddingTop="8dp"
-        android:paddingBottom="12dp">
+        android:paddingTop="14dp"
+        android:paddingBottom="16dp">
 
-        <!-- Colors & thickness -->
+        <!-- Colors & Thickness -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="12dp"
-            android:paddingBottom="8dp">
+            android:paddingHorizontal="16dp"
+            android:paddingBottom="12dp">
 
             <LinearLayout
                 android:id="@+id/colorContainer"
@@ -136,24 +144,25 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal" />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:text="粗细"
-                android:textColor="#94A3B8"
-                android:textSize="12sp" />
+            <View
+                android:layout_width="1dp"
+                android:layout_height="18dp"
+                android:layout_marginHorizontal="10dp"
+                android:background="#26FFFFFF" />
 
             <SeekBar
                 android:id="@+id/seekStroke"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="26dp"
                 android:layout_weight="1"
                 android:max="20"
-                android:progress="5" />
+                android:progress="5"
+                android:progressDrawable="@drawable/seekbar_track_light"
+                android:splitTrack="false"
+                android:thumb="@drawable/seekbar_thumb" />
         </LinearLayout>
 
-        <!-- Tool bar -->
+        <!-- Icon + Label Tools -->
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -165,7 +174,7 @@
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingHorizontal="10dp" />
+                android:paddingHorizontal="12dp" />
         </HorizontalScrollView>
     </LinearLayout>
 

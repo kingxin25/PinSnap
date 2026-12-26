@@ -121,13 +121,9 @@ class HistoryPickerActivity : AppCompatActivity() {
             holder.binding.ivThumb.setImageBitmap(thumb)
 
             val isSelected = position == selectedPos
-            val pad = if (isSelected) (3 * density).toInt() else 0
-            holder.binding.root.setPadding(pad, pad, pad, pad)
-            holder.binding.root.background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = 6f * density
-                setColor(if (isSelected) Color.parseColor("#2563EB") else Color.parseColor("#F1F5F9"))
-            }
+            holder.binding.cardThumb.strokeWidth = ((if (isSelected) 3f else 1f) * density).toInt()
+            holder.binding.cardThumb.strokeColor = if (isSelected) Color.parseColor("#2563EB") else Color.parseColor("#E5EAF2")
+            holder.binding.cardThumb.cardElevation = if (isSelected) 6f * density else 0f
 
             holder.binding.root.setOnClickListener {
                 val prev = selectedPos

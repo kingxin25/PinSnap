@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
@@ -23,16 +24,21 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.GridLayoutManager
-import com.google.android.material.button.MaterialButton
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.pinsnap.app.PinSnapApp
 import com.pinsnap.app.R
 import com.pinsnap.app.data.AppPrefs
 import com.pinsnap.app.data.HistoryItem
 import com.pinsnap.app.databinding.ActivityMainBinding
+import com.pinsnap.app.databinding.SheetHistoryActionsBinding
 import com.pinsnap.app.editor.ImageEditorActivity
 import com.pinsnap.app.ocr.OcrResultActivity
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
@@ -40,18 +46,24 @@ class MainActivity : AppCompatActivity() {
     private lateinit var app: PinSnapApp
     private lateinit var historyAdapter: HistoryAdapter
 
+    private var userManuallyToggledPerm = false
+    private var permExpanded = true
+    private var edgeTuneExpanded = false
+    private var guideExpanded = false
+
     private val edgePalette = listOf(
-        Color.parseColor("#2563EB"), // Blue
+        Color.parseColor("#2563EB"), // Cobalt Blue
         Color.parseColor("#06B6D4"), // Cyan
-        Color.parseColor("#22C55E"), // Green
+        Color.parseColor("#10B981"), // Emerald
         Color.parseColor("#F59E0B"), // Amber
-        Color.parseColor("#EF4444"), // Red
-        Color.parseColor("#EC4899"), // Pink
-        Color.parseColor("#A855F7"), // Purple
-        Color.parseColor("#FFFFFF"), // White
-        Color.parseColor("#1E293B")  // Dark Slate
+        Color.parseColor("#F43F5E"), // Coral Red
+        Color.parseColor("#EC4899"), // Rose Pink
+        Color.parseColor("#8B5CF6"), // Violet
+        Color.parseColor("#FFFFFF"), // Pure White
+        Color.parseColor("#1E293B")  // Deep Slate
     )
     private val edgeColorViews = mutableListOf<View>()
+    private val sheetTimeFmt = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
 
     private val historyListener: () -> Unit = {
         runOnUiThread { refreshHistory() }
@@ -75,14 +87,16 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         app = PinSnapApp.from(this)
 
-        // Edge-to-edge WindowInsets adaptation for Android 15 / ColorOS 15 (OnePlus 13 2K) & One UI
-        val basePadH = (16 * resources.displayMetrics.density).toInt()
+        // Clean edge-to-edge insets + 120Hz preferred refresh rate for Samsung Galaxy S26+ (One UI)
+        requestHighestRefreshRate()
+        val basePadH = (18 * resources.displayMetrics.density).toInt()
         val basePadTop = (14 * resources.displayMetrics.density).toInt()
-        val basePadBottom = (28 * resources.displayMetrics.density).toInt()
+        val basePadBottom = (32 * resources.displayMetrics.density).toInt()
         ViewCompat.setOnApplyWindowInsetsListener(binding.mainScroll) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             binding.mainContent.setPadding(
@@ -94,10 +108,23 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
+        setupCollapsibles()
         setupPermissionsClicks()
         setupSettingsUi()
         setupQuickActions()
         setupHistoryList()
+    }
+
+    private fun requestHighestRefreshRate() {
+        try {
+            val bestMode = display?.supportedModes?.maxByOrNull { it.refreshRate }
+            if (bestMode != null) {
+                val attrs = window.attributes
+                attrs.preferredDisplayModeId = bestMode.modeId
+                window.attributes = attrs
+            }
+        } catch (_: Exception) {
+        }
     }
 
     override fun onResume() {
@@ -113,10 +140,39 @@ class MainActivity : AppCompatActivity() {
         app.historyRepo.removeChangeListener(historyListener)
     }
 
+    private fun setupCollapsibles() {
+        binding.permHeaderRow.setOnClickListener {
+            userManuallyToggledPerm = true
+            setPermExpanded(!permExpanded)
+        }
+        binding.tvGlobalStatusPill.setOnClickListener {
+            userManuallyToggledPerm = true
+            setPermExpanded(true)
+        }
+        binding.edgeTuneHeader.setOnClickListener {
+            edgeTuneExpanded = !edgeTuneExpanded
+            binding.edgeTuneBody.visibility = if (edgeTuneExpanded) View.VISIBLE else View.GONE
+            binding.ivEdgeTuneChevron.animate().rotation(if (edgeTuneExpanded) 180f else 0f).setDuration(180).start()
+        }
+        binding.guideHeader.setOnClickListener {
+            guideExpanded = !guideExpanded
+            binding.tvGuideBody.visibility = if (guideExpanded) View.VISIBLE else View.GONE
+            binding.ivGuideChevron.animate().rotation(if (guideExpanded) 180f else 0f).setDuration(180).start()
+        }
+    }
+
+    private fun setPermExpanded(expanded: Boolean) {
+        permExpanded = expanded
+        binding.permBody.visibility = if (expanded) View.VISIBLE else View.GONE
+        binding.ivPermChevron.animate().rotation(if (expanded) 180f else 0f).setDuration(180).start()
+    }
+
     private fun setupQuickActions() {
         binding.btnCaptureNow.setOnClickListener {
             if (!app.hasOverlayPermission() || !app.isAccessibilityReady()) {
-                Toast.makeText(this, "请先开启上方的「悬浮窗」和「无障碍」两项权限", Toast.LENGTH_SHORT).show()
+                userManuallyToggledPerm = true
+                setPermExpanded(true)
+                Toast.makeText(this, "请先开启「悬浮窗」和「无障碍」权限", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             moveTaskToBack(true)
@@ -125,6 +181,8 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnPickGallery.setOnClickListener {
             if (!app.hasOverlayPermission()) {
+                userManuallyToggledPerm = true
+                setPermExpanded(true)
                 Toast.makeText(this, "请先开启「悬浮窗权限」", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
@@ -145,7 +203,7 @@ class MainActivity : AppCompatActivity() {
             val file = app.historyRepo.saveToHistory(bitmap)
             app.pinManager.pinBitmap(bitmap, file.absolutePath, null)
             app.syncOverlayServices()
-            Toast.makeText(this, "已贴图到桌面，双击图片可关闭或编辑", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "已贴图到屏幕，拖拽四角可缩放，双击可打开菜单", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             Toast.makeText(this, "读取图片失败：${e.localizedMessage}", Toast.LENGTH_SHORT).show()
         }
@@ -154,11 +212,7 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("BatteryLife")
     private fun setupPermissionsClicks() {
         binding.btnOverlayPerm.setOnClickListener {
-            val intent = Intent(
-                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                Uri.parse("package:$packageName")
-            )
-            startActivity(intent)
+            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
         }
 
         binding.btnAccessibilityPerm.setOnClickListener {
@@ -173,36 +227,18 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnBatteryPerm.setOnClickListener {
             try {
-                val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                    data = Uri.parse("package:$packageName")
-                }
-                startActivity(intent)
+                startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
             } catch (_: Exception) {
                 try {
                     startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
                 } catch (_: Exception) {
-                    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                        data = Uri.parse("package:$packageName")
-                    }
-                    startActivity(intent)
+                    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
                 }
             }
         }
 
-        binding.btnAutoStartPerm.setOnClickListener {
-            val ok = OemAutoStartHelper.openOemAutoStartSettings(this)
-            if (ok) {
-                Toast.makeText(this, "请开启「允许自启动」及「允许后台活动」", Toast.LENGTH_LONG).show()
-            } else {
-                Toast.makeText(this, "请前往系统设置 → 应用管理中允许自启动", Toast.LENGTH_LONG).show()
-            }
-        }
-
         binding.btnOpenAppInfo.setOnClickListener {
-            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                data = Uri.parse("package:$packageName")
-            }
-            startActivity(intent)
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
         }
     }
 
@@ -223,26 +259,34 @@ class MainActivity : AppCompatActivity() {
         stylePermBadge(binding.btnNotificationPerm, notifOk)
         stylePermBadge(binding.btnBatteryPerm, batteryOk)
 
-        // Style OEM auto-start shortcut button
         val density = resources.displayMetrics.density
-        binding.btnAutoStartPerm.setTextColor(ContextCompat.getColor(this, R.color.primary))
-        binding.btnAutoStartPerm.background = GradientDrawable().apply {
+        val coreReady = overlayOk && a11yOk
+        binding.tvGlobalStatusPill.text = if (coreReady) "● 已就绪" else "● 待授权"
+        binding.tvGlobalStatusPill.setTextColor(
+            ContextCompat.getColor(this, if (coreReady) R.color.status_ok else R.color.status_warn)
+        )
+        binding.tvGlobalStatusPill.background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
-            cornerRadius = 16f * density
-            setColor(ContextCompat.getColor(this@MainActivity, R.color.primary_soft))
+            cornerRadius = 20f * density
+            setColor(
+                ContextCompat.getColor(this@MainActivity, if (coreReady) R.color.status_ok_bg else R.color.status_warn_bg)
+            )
         }
 
-        if (OemAutoStartHelper.isOppoOrOnePlus()) {
-            binding.tvOemTipText.text =
-                "一加 / OPPO (ColorOS) 重启自启必看：① 点击上方第 5 项开启「允许自启动」，并在应用信息 → 耗电管理中开启「允许后台活动 / 允许完全后台行为」；② 若开启无障碍提示「受限设置」，点下方打开应用信息 → 右上角「⋮」→ 允许受限设置。"
-            binding.samsungTipBox.visibility = View.VISIBLE
-        } else if (OemAutoStartHelper.isSamsung()) {
-            binding.tvOemTipText.text =
-                "三星手机提示：如果开启无障碍时显示「受限设置」，请点下方打开应用信息 → 点右上角「⋮」→ 选择「允许受限设置」，再回来开启无障碍即可。"
-            binding.samsungTipBox.visibility = if (a11yOk) View.GONE else View.VISIBLE
+        if (coreReady) {
+            binding.tvPermCardTitle.text = "权限已就绪"
+            binding.tvPermCardSummary.text = if (batteryOk) "三星保活与核心权限已全部开启 · 点此管理" else "核心截屏权限已开启 · 建议将电池设为不受限制"
         } else {
-            binding.samsungTipBox.visibility = if (a11yOk) View.GONE else View.VISIBLE
+            binding.tvPermCardTitle.text = "需要开启基础权限"
+            binding.tvPermCardSummary.text = "开启悬浮窗与无障碍后即可全局手势截屏"
         }
+
+        // Auto-collapse permission wall once core permissions are granted for a super clean daily home screen
+        if (!userManuallyToggledPerm) {
+            setPermExpanded(!coreReady)
+        }
+
+        binding.samsungTipBox.visibility = if (a11yOk && batteryOk) View.GONE else View.VISIBLE
     }
 
     private fun stylePermBadge(tv: TextView, granted: Boolean) {
@@ -292,27 +336,33 @@ class MainActivity : AppCompatActivity() {
         binding.switchIdleFade.setOnCheckedChangeListener { _, checked ->
             prefs.edgeIdleFadeEnabled = checked
             app.edgeGestureManager.wakeUp()
+            refreshEdgePreview()
         }
 
         binding.btnSideLeft.setOnClickListener {
             prefs.edgeHandleXFraction = 0.0f
             app.edgeGestureManager.updateLayoutFromPrefs()
-            Toast.makeText(this, "已归位到屏幕左侧（长按可拖到任意位置）", Toast.LENGTH_SHORT).show()
+            refreshSnapPositionButtons()
+            Toast.makeText(this, "已归位到左侧（长按可拖到任意位置）", Toast.LENGTH_SHORT).show()
         }
         binding.btnSideCenter.setOnClickListener {
             prefs.edgeHandleXFraction = 0.5f
             prefs.edgeHandleYFraction = 0.5f
             app.edgeGestureManager.updateLayoutFromPrefs()
+            refreshSnapPositionButtons()
             Toast.makeText(this, "已移至屏幕中央（长按可拖到任意位置）", Toast.LENGTH_SHORT).show()
         }
         binding.btnSideRight.setOnClickListener {
             prefs.edgeHandleXFraction = 1.0f
             app.edgeGestureManager.updateLayoutFromPrefs()
-            Toast.makeText(this, "已归位到屏幕右侧（长按可拖到任意位置）", Toast.LENGTH_SHORT).show()
+            refreshSnapPositionButtons()
+            Toast.makeText(this, "已归位到右侧（长按可拖到任意位置）", Toast.LENGTH_SHORT).show()
         }
+        refreshSnapPositionButtons()
 
         setupEdgeColorPicker()
         setupEdgeSizeSliders()
+        refreshEdgePreview()
 
         binding.switchAreaCrop.isChecked = prefs.areaCropEnabled
         binding.switchAreaCrop.setOnCheckedChangeListener { _, checked ->
@@ -350,14 +400,53 @@ class MainActivity : AppCompatActivity() {
         refreshDelayButtons()
     }
 
+    private fun refreshEdgePreview() {
+        val prefs = app.prefs
+        val density = resources.displayMetrics.density
+        val colorInt = prefs.edgeHandleColor
+        val isLight = Color.luminance(colorInt) > 0.78f
+        val strokeColor = if (isLight) Color.argb(140, 30, 41, 59) else Color.argb(190, 255, 255, 255)
+
+        val previewLenPx = ((prefs.edgeHandleHeightDp * 0.62f).coerceIn(28f, 92f) * density).toInt()
+        val previewThickPx = ((prefs.edgeHandleWidthDp * 0.85f).coerceIn(4f, 22f) * density).toInt()
+
+        fun buildPill(): GradientDrawable = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            setColor(colorInt)
+            cornerRadius = minOf(previewLenPx, previewThickPx) / 2f
+            setStroke((1f * density).toInt().coerceAtLeast(1), strokeColor)
+        }
+
+        binding.previewActiveBar.layoutParams = LinearLayout.LayoutParams(previewLenPx, previewThickPx)
+        binding.previewActiveBar.background = buildPill()
+        binding.previewActiveBar.alpha = ((100 - prefs.edgeActiveTransparencyPct) / 100f).coerceIn(0.2f, 1f)
+
+        binding.previewIdleBar.layoutParams = LinearLayout.LayoutParams(previewLenPx, previewThickPx)
+        binding.previewIdleBar.background = buildPill()
+        binding.previewIdleBar.alpha = if (prefs.edgeIdleFadeEnabled) {
+            ((100 - prefs.edgeIdleTransparencyPct) / 100f).coerceIn(0.05f, 1f)
+        } else {
+            binding.previewActiveBar.alpha
+        }
+
+        binding.tvPreviewActiveLabel.text = "唤醒显示 · ${prefs.edgeActiveTransparencyPct}%透明"
+        binding.tvPreviewIdleLabel.text = if (prefs.edgeIdleFadeEnabled) {
+            "${prefs.edgeIdleDelaySec}秒闲置 · ${prefs.edgeIdleTransparencyPct}%透明"
+        } else {
+            "常亮不淡化"
+        }
+        binding.tvEdgeTuneSummary.text =
+            "长度 ${prefs.edgeHandleHeightDp}dp · 粗细 ${prefs.edgeHandleWidthDp}dp · ${prefs.edgeIdleDelaySec}秒淡化至 ${prefs.edgeIdleTransparencyPct}%"
+    }
+
     private fun setupEdgeColorPicker() {
         val density = resources.displayMetrics.density
         val size = (30 * density).toInt()
-        val margin = (8 * density).toInt()
+        val margin = (9 * density).toInt()
         binding.edgeColorContainer.removeAllViews()
         edgeColorViews.clear()
 
-        edgePalette.forEachIndexed { index, colorInt ->
+        edgePalette.forEach { colorInt ->
             val v = View(this).apply {
                 layoutParams = LinearLayout.LayoutParams(size, size).apply {
                     marginEnd = margin
@@ -366,6 +455,7 @@ class MainActivity : AppCompatActivity() {
                     app.prefs.edgeHandleColor = colorInt
                     app.edgeGestureManager.updateLayoutFromPrefs()
                     refreshEdgeColorSelection(colorInt)
+                    refreshEdgePreview()
                 }
             }
             edgeColorViews.add(v)
@@ -384,7 +474,7 @@ class MainActivity : AppCompatActivity() {
                 shape = GradientDrawable.OVAL
                 setColor(colorInt)
                 setStroke(
-                    ((if (selected) 3.2f else 1.2f) * density).toInt(),
+                    ((if (selected) 3f else 1.2f) * density).toInt(),
                     when {
                         selected -> Color.parseColor("#2563EB")
                         isWhite -> Color.parseColor("#94A3B8")
@@ -400,42 +490,42 @@ class MainActivity : AppCompatActivity() {
     private fun setupEdgeSizeSliders() {
         val prefs = app.prefs
 
-        // Length: 36dp .. 160dp (max = 124)
         binding.seekEdgeLength.progress = (prefs.edgeHandleHeightDp - 36).coerceIn(0, 124)
-        binding.tvEdgeLength.text = "长度：${prefs.edgeHandleHeightDp}dp"
+        binding.tvEdgeLength.text = "${prefs.edgeHandleHeightDp}dp"
         binding.seekEdgeLength.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
                 val dp = 36 + progress
                 prefs.edgeHandleHeightDp = dp
-                binding.tvEdgeLength.text = "长度：${dp}dp"
+                binding.tvEdgeLength.text = "${dp}dp"
                 app.edgeGestureManager.updateLayoutFromPrefs()
+                refreshEdgePreview()
             }
             override fun onStartTrackingTouch(sb: SeekBar?) {}
             override fun onStopTrackingTouch(sb: SeekBar?) {}
         })
 
-        // Width/Thickness: 4dp .. 32dp (max = 28)
         binding.seekEdgeWidth.progress = (prefs.edgeHandleWidthDp - 4).coerceIn(0, 28)
-        binding.tvEdgeWidth.text = "粗细：${prefs.edgeHandleWidthDp}dp"
+        binding.tvEdgeWidth.text = "${prefs.edgeHandleWidthDp}dp"
         binding.seekEdgeWidth.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
                 val dp = 4 + progress
                 prefs.edgeHandleWidthDp = dp
-                binding.tvEdgeWidth.text = "粗细：${dp}dp"
+                binding.tvEdgeWidth.text = "${dp}dp"
                 app.edgeGestureManager.updateLayoutFromPrefs()
+                refreshEdgePreview()
             }
             override fun onStartTrackingTouch(sb: SeekBar?) {}
             override fun onStopTrackingTouch(sb: SeekBar?) {}
         })
 
-        // Active transparency: 0% .. 80%
         binding.seekActiveTrans.progress = prefs.edgeActiveTransparencyPct.coerceIn(0, 80)
-        binding.tvActiveTrans.text = "显示透明度：${prefs.edgeActiveTransparencyPct}%"
+        binding.tvActiveTrans.text = "${prefs.edgeActiveTransparencyPct}%"
         binding.seekActiveTrans.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
                 prefs.edgeActiveTransparencyPct = progress
-                binding.tvActiveTrans.text = "显示透明度：${progress}%"
+                binding.tvActiveTrans.text = "${progress}%"
                 app.edgeGestureManager.previewAlpha((100 - progress) / 100f)
+                refreshEdgePreview()
             }
             override fun onStartTrackingTouch(sb: SeekBar?) {}
             override fun onStopTrackingTouch(sb: SeekBar?) {
@@ -443,14 +533,14 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        // Idle transparency: 0% .. 100% (100% = completely invisible until touched near handle)
         binding.seekIdleTrans.progress = prefs.edgeIdleTransparencyPct.coerceIn(0, 100)
-        binding.tvIdleTrans.text = "闲置透明度：${prefs.edgeIdleTransparencyPct}%"
+        binding.tvIdleTrans.text = "${prefs.edgeIdleTransparencyPct}%"
         binding.seekIdleTrans.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
                 prefs.edgeIdleTransparencyPct = progress
-                binding.tvIdleTrans.text = "闲置透明度：${progress}%"
+                binding.tvIdleTrans.text = "${progress}%"
                 app.edgeGestureManager.previewAlpha((100 - progress) / 100f)
+                refreshEdgePreview()
             }
             override fun onStartTrackingTouch(sb: SeekBar?) {}
             override fun onStopTrackingTouch(sb: SeekBar?) {
@@ -458,14 +548,14 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        // Idle delay seconds: 1s .. 60s (max = 59)
         binding.seekIdleDelay.progress = (prefs.edgeIdleDelaySec - 1).coerceIn(0, 59)
-        binding.tvIdleDelay.text = "变透明时间：${prefs.edgeIdleDelaySec}秒"
+        binding.tvIdleDelay.text = "${prefs.edgeIdleDelaySec}秒"
         binding.seekIdleDelay.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
                 val sec = 1 + progress
                 prefs.edgeIdleDelaySec = sec
-                binding.tvIdleDelay.text = "变透明时间：${sec}秒"
+                binding.tvIdleDelay.text = "${sec}秒"
+                refreshEdgePreview()
             }
             override fun onStartTrackingTouch(sb: SeekBar?) {}
             override fun onStopTrackingTouch(sb: SeekBar?) {
@@ -476,38 +566,86 @@ class MainActivity : AppCompatActivity() {
 
     private fun refreshTriggerModeButtons() {
         val mode = app.prefs.edgeTriggerMode
-        styleToggleBtn(binding.btnTriggerTap, mode == AppPrefs.TRIGGER_TAP)
-        styleToggleBtn(binding.btnTriggerSwipe, mode == AppPrefs.TRIGGER_SWIPE)
-        styleToggleBtn(binding.btnTriggerBoth, mode == AppPrefs.TRIGGER_BOTH)
+        styleSegmentItem(binding.btnTriggerTap, mode == AppPrefs.TRIGGER_TAP)
+        styleSegmentItem(binding.btnTriggerSwipe, mode == AppPrefs.TRIGGER_SWIPE)
+        styleSegmentItem(binding.btnTriggerBoth, mode == AppPrefs.TRIGGER_BOTH)
+    }
+
+    private fun refreshSnapPositionButtons() {
+        val xFrac = app.prefs.edgeHandleXFraction
+        styleSegmentItem(binding.btnSideLeft, xFrac <= 0.1f)
+        styleSegmentItem(binding.btnSideCenter, xFrac in 0.11f..0.89f)
+        styleSegmentItem(binding.btnSideRight, xFrac >= 0.9f)
     }
 
     private fun refreshDelayButtons() {
         val sec = app.prefs.captureDelaySec
-        styleToggleBtn(binding.btnDelay0, sec == 0)
-        styleToggleBtn(binding.btnDelay3, sec == 3)
-        styleToggleBtn(binding.btnDelay5, sec == 5)
+        styleSegmentItem(binding.btnDelay0, sec == 0)
+        styleSegmentItem(binding.btnDelay3, sec == 3)
+        styleSegmentItem(binding.btnDelay5, sec == 5)
     }
 
-    private fun styleToggleBtn(btn: MaterialButton, selected: Boolean) {
+    private fun styleSegmentItem(tv: TextView, selected: Boolean) {
         if (selected) {
-            btn.setBackgroundColor(ContextCompat.getColor(this, R.color.primary))
-            btn.setTextColor(Color.WHITE)
+            tv.setBackgroundResource(R.drawable.bg_segment_active)
+            tv.setTextColor(ContextCompat.getColor(this, R.color.primary))
+            tv.setTypeface(null, Typeface.BOLD)
+            tv.elevation = 2f * resources.displayMetrics.density
         } else {
-            btn.setBackgroundColor(Color.TRANSPARENT)
-            btn.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+            tv.background = null
+            tv.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
+            tv.setTypeface(null, Typeface.NORMAL)
+            tv.elevation = 0f
         }
     }
 
     private fun setupHistoryList() {
-        historyAdapter = HistoryAdapter { item -> showHistoryItemDialog(item) }
+        historyAdapter = HistoryAdapter(
+            onItemClick = { item -> showHistoryBottomSheet(item) },
+            onSelectionChanged = { selectionMode, selectedCount ->
+                updateHistoryActionBar(selectionMode, selectedCount)
+            }
+        )
         binding.rvHistory.layoutManager = GridLayoutManager(this, 3)
         binding.rvHistory.adapter = historyAdapter
 
+        binding.btnSelectHistory.setOnClickListener {
+            historyAdapter.enterSelectionMode()
+        }
+
+        binding.btnSelectAllHistory.setOnClickListener {
+            historyAdapter.toggleSelectAll()
+        }
+
+        binding.btnCancelSelectHistory.setOnClickListener {
+            historyAdapter.exitSelectionMode()
+        }
+
+        binding.btnDeleteSelectedHistory.setOnClickListener {
+            val selected = historyAdapter.getSelectedFiles()
+            if (selected.isEmpty()) {
+                Toast.makeText(this, "请先勾选要删除的截图", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            AlertDialog.Builder(this)
+                .setTitle("删除选中的 ${selected.size} 张截图？")
+                .setMessage("仅删除临时记录，不会影响已保存到系统相册的图片。")
+                .setPositiveButton("删除") { _, _ ->
+                    val deleted = app.historyRepo.deleteHistoryItems(selected)
+                    historyAdapter.exitSelectionMode()
+                    refreshHistory()
+                    Toast.makeText(this, "已删除 $deleted 张临时截图", Toast.LENGTH_SHORT).show()
+                }
+                .setNegativeButton("取消", null)
+                .show()
+        }
+
         binding.btnClearHistory.setOnClickListener {
             AlertDialog.Builder(this)
-                .setTitle("清空临时截图记录？")
+                .setTitle("清空全部临时截图？")
                 .setMessage("不会影响已保存到系统相册的图片。")
                 .setPositiveButton("清空") { _, _ ->
+                    historyAdapter.exitSelectionMode()
                     app.historyRepo.clearHistory()
                     refreshHistory()
                 }
@@ -516,51 +654,85 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun updateHistoryActionBar(selectionMode: Boolean, selectedCount: Int) {
+        val hasItems = historyAdapter.itemCount > 0
+        binding.historyNormalActions.visibility = if (hasItems && !selectionMode) View.VISIBLE else View.GONE
+        binding.historySelectActions.visibility = if (hasItems && selectionMode) View.VISIBLE else View.GONE
+        if (selectionMode) {
+            binding.btnSelectAllHistory.text = if (historyAdapter.isAllSelected()) "取消全选" else "全选"
+            binding.btnDeleteSelectedHistory.text = "删除($selectedCount)"
+            binding.btnDeleteSelectedHistory.alpha = if (selectedCount > 0) 1f else 0.4f
+        }
+    }
+
     private fun refreshHistory() {
         val list = app.historyRepo.listHistory()
         historyAdapter.submitList(list)
+        binding.tvHistoryHeader.text = "最近临时截图 (${list.size}/${com.pinsnap.app.data.HistoryRepository.MAX_HISTORY})"
         binding.tvEmptyHistory.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
         binding.rvHistory.visibility = if (list.isEmpty()) View.GONE else View.VISIBLE
+        updateHistoryActionBar(historyAdapter.isSelectionMode, historyAdapter.getSelectedFiles().size)
     }
 
-    private fun showHistoryItemDialog(item: HistoryItem) {
-        val options = arrayOf("重新贴图到屏幕", "编辑标注", "离线提取文字 (OCR)", "分享图片", "复制到剪贴板", "保存到相册", "删除记录")
-        AlertDialog.Builder(this)
-            .setTitle("截图操作")
-            .setItems(options) { _, which ->
-                val bmp = app.historyRepo.loadBitmap(item.file.absolutePath)
-                when (which) {
-                    0 -> {
-                        if (!app.hasOverlayPermission()) {
-                            Toast.makeText(this, "请先开启悬浮窗权限", Toast.LENGTH_SHORT).show()
-                        } else if (bmp != null) {
-                            app.pinManager.pinBitmap(bmp, item.file.absolutePath, null)
-                            app.syncOverlayServices()
-                            Toast.makeText(this, "已重新贴图，拖动四角可缩放，双击可打开菜单", Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                    1 -> ImageEditorActivity.start(this, item.file.absolutePath, pinId = null)
-                    2 -> OcrResultActivity.start(this, item.file.absolutePath)
-                    3 -> {
-                        if (bmp != null) {
-                            app.historyRepo.shareBitmap(bmp)
-                        }
-                    }
-                    4 -> {
-                        if (bmp != null) {
-                            val ok = app.historyRepo.copyBitmapToClipboard(bmp)
-                            Toast.makeText(this, if (ok) "已复制到剪贴板" else "复制失败", Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                    5 -> {
-                        if (bmp != null) {
-                            val ok = app.historyRepo.saveBitmapToGallery(bmp)
-                            Toast.makeText(this, if (ok) "已保存到相册 Pictures/PinSnap" else "保存失败", Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                    6 -> app.historyRepo.deleteHistoryItem(item.file)
-                }
+    private fun showHistoryBottomSheet(item: HistoryItem) {
+        val dialog = BottomSheetDialog(this)
+        val sheet = SheetHistoryActionsBinding.inflate(layoutInflater)
+        dialog.setContentView(sheet.root)
+        dialog.window?.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+            ?.setBackgroundColor(Color.TRANSPARENT)
+
+        val opts = BitmapFactory.Options().apply { inSampleSize = 4 }
+        val preview = BitmapFactory.decodeFile(item.file.absolutePath, opts)
+        sheet.ivSheetPreview.setImageBitmap(preview)
+        sheet.tvSheetMeta.text = sheetTimeFmt.format(Date(item.lastModified))
+
+        sheet.actPin.setOnClickListener {
+            dialog.dismiss()
+            if (!app.hasOverlayPermission()) {
+                Toast.makeText(this, "请先开启悬浮窗权限", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
             }
-            .show()
+            val bmp = app.historyRepo.loadBitmap(item.file.absolutePath) ?: return@setOnClickListener
+            app.pinManager.pinBitmap(bmp, item.file.absolutePath, null)
+            app.syncOverlayServices()
+            Toast.makeText(this, "已重新贴图，拖动四角可缩放，双击可打开菜单", Toast.LENGTH_SHORT).show()
+        }
+
+        sheet.actEdit.setOnClickListener {
+            dialog.dismiss()
+            ImageEditorActivity.start(this, item.file.absolutePath, pinId = null)
+        }
+
+        sheet.actOcr.setOnClickListener {
+            dialog.dismiss()
+            OcrResultActivity.start(this, item.file.absolutePath)
+        }
+
+        sheet.actShare.setOnClickListener {
+            dialog.dismiss()
+            val bmp = app.historyRepo.loadBitmap(item.file.absolutePath) ?: return@setOnClickListener
+            app.historyRepo.shareBitmap(bmp)
+        }
+
+        sheet.actCopy.setOnClickListener {
+            dialog.dismiss()
+            val bmp = app.historyRepo.loadBitmap(item.file.absolutePath) ?: return@setOnClickListener
+            val ok = app.historyRepo.copyBitmapToClipboard(bmp)
+            Toast.makeText(this, if (ok) "已复制到剪贴板" else "复制失败", Toast.LENGTH_SHORT).show()
+        }
+
+        sheet.actSave.setOnClickListener {
+            dialog.dismiss()
+            val bmp = app.historyRepo.loadBitmap(item.file.absolutePath) ?: return@setOnClickListener
+            val ok = app.historyRepo.saveBitmapToGallery(bmp)
+            Toast.makeText(this, if (ok) "已保存到相册 Pictures/PinSnap" else "保存失败", Toast.LENGTH_SHORT).show()
+        }
+
+        sheet.actDelete.setOnClickListener {
+            dialog.dismiss()
+            app.historyRepo.deleteHistoryItem(item.file)
+        }
+
+        dialog.show()
     }
 }

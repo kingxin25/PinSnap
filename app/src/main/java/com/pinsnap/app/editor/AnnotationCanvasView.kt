@@ -322,31 +322,64 @@ class AnnotationCanvasView @JvmOverloads constructor(
     }
 
     private fun drawArrow(canvas: Canvas, start: PointF, end: PointF, strokeWidth: Float, color: Int) {
+        val dx = end.x - start.x
+        val dy = end.y - start.y
+        val length = kotlin.math.hypot(dx.toDouble(), dy.toDouble()).toFloat()
+        if (length < 2f) return
+
+        val ux = dx / length
+        val uy = dy / length
+        val px = -uy
+        val py = ux
+
+        // Razor-sharp swept-wing arrowhead with exact pointed apex at (end.x, end.y)
+        val headLength = min(max(strokeWidth * 4.5f, 32f), length * 0.58f)
+        val wingHalfWidth = headLength * 0.42f
+        val notchDepth = headLength * 0.74f
+
+        val tailHalfWidth = max(strokeWidth * 0.28f, 2f)
+        val neckHalfWidth = max(strokeWidth * 0.54f, 3.5f)
+
+        val notchX = end.x - ux * notchDepth
+        val notchY = end.y - uy * notchDepth
+        val wingBaseX = end.x - ux * headLength
+        val wingBaseY = end.y - uy * headLength
+
+        val leftWingX = wingBaseX + px * wingHalfWidth
+        val leftWingY = wingBaseY + py * wingHalfWidth
+        val rightWingX = wingBaseX - px * wingHalfWidth
+        val rightWingY = wingBaseY - py * wingHalfWidth
+
+        val leftNeckX = notchX + px * neckHalfWidth
+        val leftNeckY = notchY + py * neckHalfWidth
+        val rightNeckX = notchX - px * neckHalfWidth
+        val rightNeckY = notchY - py * neckHalfWidth
+
+        val leftTailX = start.x + px * tailHalfWidth
+        val leftTailY = start.y + py * tailHalfWidth
+        val rightTailX = start.x - px * tailHalfWidth
+        val rightTailY = start.y - py * tailHalfWidth
+
+        val arrowPath = Path().apply {
+            moveTo(end.x, end.y) // Needle-sharp tip!
+            lineTo(leftWingX, leftWingY)
+            lineTo(leftNeckX, leftNeckY)
+            lineTo(leftTailX, leftTailY)
+            lineTo(rightTailX, rightTailY)
+            lineTo(rightNeckX, rightNeckY)
+            lineTo(rightWingX, rightWingY)
+            close()
+        }
+
         drawPaint.reset()
         drawPaint.isAntiAlias = true
         drawPaint.color = color
-        drawPaint.strokeWidth = strokeWidth
-        drawPaint.style = Paint.Style.STROKE
-        drawPaint.strokeCap = Paint.Cap.ROUND
-        canvas.drawLine(start.x, start.y, end.x, end.y, drawPaint)
-
-        val angle = atan2((end.y - start.y).toDouble(), (end.x - start.x).toDouble())
-        val headLength = max(strokeWidth * 4.2f, 26f)
-        val spread = Math.toRadians(28.0)
-
-        val x1 = (end.x - headLength * cos(angle - spread)).toFloat()
-        val y1 = (end.y - headLength * sin(angle - spread)).toFloat()
-        val x2 = (end.x - headLength * cos(angle + spread)).toFloat()
-        val y2 = (end.y - headLength * sin(angle + spread)).toFloat()
-
-        val headPath = Path().apply {
-            moveTo(end.x, end.y)
-            lineTo(x1, y1)
-            lineTo(x2, y2)
-            close()
-        }
         drawPaint.style = Paint.Style.FILL
-        canvas.drawPath(headPath, drawPaint)
+        drawPaint.strokeJoin = Paint.Join.MITER
+        canvas.drawPath(arrowPath, drawPaint)
+
+        // Small rounded cap only at the tail so the start looks smooth while the tip stays razor-sharp
+        canvas.drawCircle(start.x, start.y, tailHalfWidth, drawPaint)
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {

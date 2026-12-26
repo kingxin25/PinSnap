@@ -74,6 +74,19 @@ class HistoryRepository(private val context: Context) {
         }
     }
 
+    fun deleteHistoryItems(files: Collection<File>): Int {
+        var count = 0
+        files.forEach { f ->
+            if (f.exists() && f.delete()) {
+                count++
+            }
+        }
+        if (count > 0) {
+            notifyChanged()
+        }
+        return count
+    }
+
     fun clearHistory() {
         historyDir.listFiles()?.forEach { it.delete() }
         notifyChanged()
@@ -163,6 +176,6 @@ class HistoryRepository(private val context: Context) {
     }
 
     companion object {
-        private const val MAX_HISTORY = 30
+        const val MAX_HISTORY = 100
     }
 }

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/backdrop"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -11,9 +12,18 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:background="@drawable/bg_card_surface"
-        android:elevation="12dp"
+        android:elevation="16dp"
         android:orientation="vertical"
-        android:padding="18dp">
+        android:paddingHorizontal="18dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="18dp">
+
+        <View
+            android:layout_width="36dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="14dp"
+            android:background="@drawable/bg_sheet_handle" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -21,11 +31,18 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:src="@drawable/ic_action_ocr"
+                app:tint="@color/status_ok" />
+
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
                 android:layout_weight="1"
-                android:text="离线文字提取 (OCR)"
+                android:text="离线文字提取"
                 android:textColor="@color/text_primary"
                 android:textSize="17sp"
                 android:textStyle="bold" />
@@ -34,12 +51,13 @@
                 android:id="@+id/btnToggleMerge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@color/primary_soft"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="5dp"
+                android:background="@drawable/bg_segment_track"
+                android:paddingHorizontal="11dp"
+                android:paddingVertical="6dp"
                 android:text="合并换行：关"
                 android:textColor="@color/primary"
-                android:textSize="12sp" />
+                android:textSize="12sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <ProgressBar
@@ -62,12 +80,13 @@
         <EditText
             android:id="@+id/etRecognized"
             android:layout_width="match_parent"
-            android:layout_height="220dp"
-            android:layout_marginTop="10dp"
-            android:background="@color/surface_bg"
+            android:layout_height="210dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_segment_track"
             android:gravity="top|start"
             android:inputType="textMultiLine"
-            android:padding="12dp"
+            android:lineSpacingExtra="3dp"
+            android:padding="13dp"
             android:scrollbars="vertical"
             android:textColor="@color/text_primary"
             android:textIsSelectable="true"
@@ -78,16 +97,16 @@
             android:id="@+id/tvLinesTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="点击下方任意段落可单独复制："
-            android:textColor="@color/text_secondary"
+            android:layout_marginTop="12dp"
+            android:text="轻点下方任意段落即可单独复制"
+            android:textColor="@color/text_muted"
             android:textSize="12sp"
             android:visibility="gone" />
 
         <ScrollView
             android:id="@+id/linesScroll"
             android:layout_width="match_parent"
-            android:layout_height="120dp"
+            android:layout_height="118dp"
             android:layout_marginTop="6dp"
             android:visibility="gone">
 
@@ -101,31 +120,39 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:gravity="end"
+            android:layout_marginTop="16dp"
+            android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnClose"
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="关闭" />
+                android:layout_height="44dp"
+                android:text="关闭"
+                android:textColor="@color/text_secondary" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnShareText"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:text="分享" />
+                android:layout_height="44dp"
+                android:text="分享"
+                app:cornerRadius="12dp"
+                app:strokeColor="@color/card_stroke" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCopyAll"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_height="44dp"
                 android:layout_marginStart="8dp"
-                android:text="复制全部" />
+                android:text="复制全部"
+                app:cornerRadius="12dp" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

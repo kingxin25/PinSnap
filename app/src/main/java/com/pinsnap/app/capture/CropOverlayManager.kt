@@ -14,6 +14,7 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -75,45 +76,81 @@ class CropOverlayManager(private val context: Context) {
             return cropped to rect
         }
 
-        fun makeActionButton(label: String, highlight: Boolean = false, onClick: () -> Unit): TextView {
-            return TextView(context).apply {
-                text = label
-                textSize = 13.5f
-                setTextColor(if (highlight) Color.parseColor("#60A5FA") else Color.WHITE)
-                if (highlight) setTypeface(null, Typeface.BOLD)
-                val pH = (11 * density).toInt()
-                val pV = (6 * density).toInt()
-                setPadding(pH, pV, pH, pV)
+        fun makeActionButton(
+            iconRes: Int,
+            label: String,
+            tintHex: String = "#E2E8F0",
+            primaryPill: Boolean = false,
+            onClick: () -> Unit
+        ): View {
+            val tint = Color.parseColor(tintHex)
+            return LinearLayout(context).apply {
+                orientation = if (primaryPill) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                if (primaryPill) {
+                    setBackgroundResource(R.drawable.bg_primary_gradient_btn)
+                    setPadding((14 * density).toInt(), (9 * density).toInt(), (14 * density).toInt(), (9 * density).toInt())
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        marginStart = (6 * density).toInt()
+                    }
+                } else {
+                    minimumWidth = (46 * density).toInt()
+                    setPadding((7 * density).toInt(), (5 * density).toInt(), (7 * density).toInt(), (5 * density).toInt())
+                }
+                addView(
+                    ImageView(context).apply {
+                        setImageResource(iconRes)
+                        setColorFilter(if (primaryPill) Color.WHITE else tint)
+                    },
+                    LinearLayout.LayoutParams((16 * density).toInt(), (16 * density).toInt())
+                )
+                addView(
+                    TextView(context).apply {
+                        text = label
+                        textSize = if (primaryPill) 13f else 10.5f
+                        setTextColor(if (primaryPill) Color.WHITE else tint)
+                        if (primaryPill) setTypeface(null, Typeface.BOLD)
+                    },
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        if (primaryPill) marginStart = (5 * density).toInt() else topMargin = (3 * density).toInt()
+                    }
+                )
                 setOnClickListener { onClick() }
             }
         }
 
-        actionBar.addView(makeActionButton("取消") { dismiss() })
-        actionBar.addView(makeActionButton("全屏") {
+        actionBar.addView(makeActionButton(R.drawable.ic_action_close, "取消", "#94A3B8") { dismiss() })
+        actionBar.addView(makeActionButton(R.drawable.ic_action_fullscreen, "全屏", "#E2E8F0") {
             cropView.selectFullScreen()
         })
-        actionBar.addView(makeActionButton("分享") {
+        actionBar.addView(makeActionButton(R.drawable.ic_action_share, "分享", "#38BDF8") {
             val (cropped, _) = extractCropped()
             val app = PinSnapApp.from(context)
             app.historyRepo.saveToHistory(cropped)
             dismiss()
             app.historyRepo.shareBitmap(cropped)
         })
-        actionBar.addView(makeActionButton("提字") {
+        actionBar.addView(makeActionButton(R.drawable.ic_action_ocr, "提字", "#34D399") {
             val (cropped, _) = extractCropped()
             val app = PinSnapApp.from(context)
             val file = app.historyRepo.saveToHistory(cropped)
             dismiss()
             OcrResultActivity.start(context, file.absolutePath)
         })
-        actionBar.addView(makeActionButton("编辑") {
+        actionBar.addView(makeActionButton(R.drawable.ic_action_edit, "编辑", "#60A5FA") {
             val (cropped, _) = extractCropped()
             val app = PinSnapApp.from(context)
             val file = app.historyRepo.saveToHistory(cropped)
             dismiss()
             ImageEditorActivity.start(context, file.absolutePath, pinId = null)
         })
-        actionBar.addView(makeActionButton("贴图", highlight = true) {
+        actionBar.addView(makeActionButton(R.drawable.ic_action_pin, "贴图", "#FFFFFF", primaryPill = true) {
             val (cropped, _) = extractCropped()
             val screenRect = RectF(cropView.selectionRect)
             val app = PinSnapApp.from(context)
